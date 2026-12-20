@@ -1,0 +1,23 @@
+# Development services only. The production Compose file is delivered in Stage 7.
+services:
+  database:
+    image: postgres:17-trixie
+    environment:
+      POSTGRES_DB: sentbook
+      POSTGRES_USER: sentbook
+      # Development-only password. Never reuse it in production.
+      POSTGRES_PASSWORD: sentbook
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "sentbook", "-U", "sentbook"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    ports:
+      # Bound to loopback only.
+      - "127.0.0.1:${SENTBOOK_DEV_DB_PORT:-5432}:5432"
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+
+volumes:
+  database_data:

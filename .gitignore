@@ -1,0 +1,38 @@
+# Dependencies and build output
+/vendor/
+/var/
+/public/bundles/
+/public/assets/
+
+# Local environment files (may contain secrets)
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/*/*.decrypt.private.php
+
+# Secrets and keys (never commit)
+/secrets/
+*.pem
+*.key
+*.p12
+*.sodium
+
+# Tool caches
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/.phpstan.cache/
+
+# Stage 0 probe reports are private and are written outside the repository.
+# These patterns are a safety net in case one is copied here by mistake.
+/tools/*.json
+sentbook-probe*/
+
+# Internal working documents (kept locally, not published)
+/Sentbook-Architecture-Review.md
+
+# Editors and operating systems
+/.idea/
+/.vscode/
+*.swp
+.DS_Store
+Thumbs.db
