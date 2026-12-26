@@ -16,7 +16,7 @@ Thank you for your interest in Sentbook. This document explains how to set up a 
 
 Requirements:
 
-- PHP 8.4 with the `ctype`, `iconv`, `intl`, `mbstring`, `pdo_pgsql` and `sodium` extensions;
+- PHP 8.4 with the `ctype`, `curl`, `iconv`, `intl`, `mbstring`, `pdo_pgsql` and `sodium` extensions;
 - Composer 2;
 - Docker with Compose (for the development PostgreSQL 17 database), or a local PostgreSQL 17 server.
 
