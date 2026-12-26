@@ -62,7 +62,8 @@ Moved to later stages (they need artifacts that do not exist yet):
 
 Exit criterion: unit tests for query construction, parsing and errors.
 
-1. ADR-0002: library choices for HTTP client, clock and validation (no new infrastructure). Includes the decision on `ext-curl` as a required extension (spec 3.4).
+1. ADR-0002: library choices for HTTP client, clock and validation (no new infrastructure). It builds on D-Q14 (`ext-curl` is required).
+   Add `ext-curl` to `composer.json`, the CI extension list and `CONTRIBUTING.md`.
 2. Provider-neutral contracts and value objects (spec 4.1): `ProviderAdapter`, `WindowedListSource`, `DetailSource`, `ProviderCapabilities`, `TimeWindow` (half-open, UTC, whole seconds), `MessageSummary`, `MessageDetail`, `ProviderEvent`, `NormalizedStatus`, `RateLimitObservation`, `ResponseOutcome` (spec 5.6).
 3. SendGrid adapter on Symfony HttpClient with a host allowlist (`global`, `eu`), TLS verification, no cross-host redirects, explicit timeouts and a body size cap.
 4. Query builder: `TIMESTAMP "YYYY-MM-DDTHH:MM:SSZ"` from validated `DateTimeImmutable` values only; allowlisted statuses; retention floor clipping (spec 6.12).
@@ -89,6 +90,4 @@ These tasks belong to their stages and do not start earlier (spec 3.4, 5.8, 15.6
 
 ## Decisions waiting for the maintainer
 
-- ADR-0003 (outbound TLS and post-quantum readiness): acceptance.
-- `ext-curl` as a required PHP extension (ADR-0002): due at the start of Stage 2.
 - Library ADR for 2FA (`scheb/2fa-*`) and QR code rendering (spec 3.3): due before Stage 4.

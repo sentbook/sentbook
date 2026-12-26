@@ -17,7 +17,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 
 ### v0.5 (2026-12-26)
 
-Transport security and post-quantum readiness, prompted by Twilio's December 2026 announcement about TLS 1.3 with hybrid key exchange. The architecture, stack and decisions D1–D18 and D-Q1–D-Q13 are unchanged. The rationale and evidence are in ADR-0003 (Proposed).
+Transport security and post-quantum readiness, prompted by Twilio's December 2026 announcement about TLS 1.3 with hybrid key exchange. The architecture, stack and decisions D1–D18 and D-Q1–D-Q13 are unchanged. The rationale and evidence are in ADR-0003 (Accepted).
 
 - **Outbound TLS (3.4, new):** TLS 1.3 preferred, TLS 1.2 as the floor, hybrid key exchange X25519MLKEM768 used when both sides support it and classical key exchange otherwise. Certificate and host name verification can never be weakened. No certificate pinning; trust comes from the operating system's CA store.
 - **SendGrid transport status (5.8, new):** separates what is available from what is announced.
@@ -25,7 +25,7 @@ Transport security and post-quantum readiness, prompted by Twilio's December 202
 - **Limits (10.3):** post-quantum key exchange protects data in transit only, not PostgreSQL, backups or logs.
 - **Debug output (11):** the HTTP client's debug log contains the `Authorization` header and MUST NOT be logged or stored.
 - **Tests and gates (17.4, 18, 19):** TLS failure tests, a hybrid handshake test in the release image, and live verification before a release candidate.
-- **Open for the maintainer (20):** `ext-curl` as a required extension, to be decided in ADR-0002.
+- **New decision D-Q14 (20):** `ext-curl` is a required PHP extension. It is added to the project in Stage 2.
 
 ### v0.4 (2026-12-20)
 
@@ -195,7 +195,7 @@ These rules apply to every outbound HTTPS connection (provider APIs and `api.git
 
 **HTTP client**
 - All outbound clients are created by one factory that applies these rules. Diagnostics (15.6) use the same factory, so that they test the configuration that is really used.
-- Symfony HttpClient uses libcurl only when `ext-curl` is loaded; otherwise it can fall back to PHP streams. PHP 8.4 streams report the protocol and cipher but not the key exchange group. **[verified 2026-12-26]** The recommended transport is therefore `CurlHttpClient` with `ext-curl` as a required extension. This is **not yet approved**; it is decided in ADR-0002. Until then, the negotiated group is reported as `not_observable` when libcurl is not in use.
+- Symfony HttpClient uses libcurl only when `ext-curl` is loaded; otherwise it can fall back to PHP streams. PHP 8.4 streams report the protocol and cipher but not the key exchange group. **[verified 2026-12-26]** `ext-curl` is therefore a required extension (D-Q14) and outbound connections use `CurlHttpClient`. The client factory MUST create it explicitly and fail with a clear error when the extension is missing, instead of falling back to PHP streams.
 
 ---
 
@@ -1122,7 +1122,7 @@ An original, responsive admin UI based on Tabler, with neutral branding, sidebar
 ### 15.3 Native installation (Debian 13)
 
 - Targets: Debian 13 on a VM, bare metal or an unprivileged LXC container. Initial sizing 2 vCPU, 2 GB RAM, 32 GB disk; adjust from measurements.
-- Packages from Debian: `nginx`, `php8.4-fpm` with the required extensions (`pgsql`, `intl`, `mbstring`, `xml`, `zip`, `opcache`; `sodium` is built in), `postgresql-17`, `composer` or a verified Composer PHAR. `php8.4-curl` is added if ADR-0002 approves it (3.4). `ca-certificates` is required.
+- Packages from Debian: `nginx`, `php8.4-fpm` with the required extensions (`curl`, `pgsql`, `intl`, `mbstring`, `xml`, `zip`, `opcache`; `sodium` is built in), `postgresql-17`, `composer` or a verified Composer PHAR. `ca-certificates` is required (3.4).
 - OS users: `sentbook` (owns code, runs CLI and migrations), `sentbook-web` (PHP-FPM pool), `sentbook-worker` (worker service).
 - Layout: `/opt/sentbook/releases/<version>/` plus a `current` symlink (code rollback); `/etc/sentbook/` (configuration and keys); `/var/lib/sentbook/` (erasure journal); logs in journald. The document root is `current/public/`.
 - `composer install --no-dev --classmap-authoritative` from the lockfile, `APP_ENV=prod`, `APP_DEBUG=0`. Release tarballs with vendored dependencies and checksums are published alongside images.
@@ -1330,7 +1330,7 @@ Each stage ends with tests, a report (changed files, test results, remaining ris
 
 ## 20. Resolved decisions (v0.3, confirmed in v0.4)
 
-All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20. D-Q11 and D-Q13 are provisional and are confirmed or adjusted from real data (Stage 0 and the scheduler simulation).
+All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20; D-Q14 was added on 2026-12-26. D-Q11 and D-Q13 are provisional and are confirmed or adjusted from real data (Stage 0 and the scheduler simulation).
 
 | # | Topic | Decision |
 |---|---|---|
@@ -1347,12 +1347,9 @@ All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20
 | D-Q11 | Initial API request rate | 30 requests per minute per domain and endpoint class (6.8). Retained after Stage 0 as a conservative default (5 % of the observed limit); verified further in the scheduler simulation. |
 | D-Q12 | Re-import of deliberately deleted data | Prevented. Re-adding an account with a matching retired scope reattaches its markers by default (12.2–12.4). |
 | D-Q13 | Full verification of older history | Every 24 h (`rotation_period`), configurable. Retained after Stage 0; its performance and the shares of 6.7 are verified in the scheduler simulation (17.4). |
+| D-Q14 | cURL extension | `ext-curl` is a required PHP extension, so that the negotiated key exchange can be observed (3.4, 15.6). Decided on 2026-12-26; the justification is in ADR-0003. |
 
 Remaining items to confirm: the scheduler simulation for D-Q11 and D-Q13, and the points of 5.2 marked **[unverified]**.
-
-Waiting for the maintainer (not decided):
-- `ext-curl` as a required PHP extension and `CurlHttpClient` as the transport (3.4), to be decided in ADR-0002;
-- acceptance of ADR-0003.
 
 To be verified later: hybrid key exchange on the SendGrid endpoints (5.8), after the provider confirms it or a measurement shows it.
 

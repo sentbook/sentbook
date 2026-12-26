@@ -1,6 +1,6 @@
 # ADR-0003: Outbound TLS and post-quantum readiness
 
-- **Status:** Proposed (needs maintainer approval)
+- **Status:** Accepted by the maintainer on 2026-12-26
 - **Date:** 2026-12-26
 - **Specification:** `Sentbook-Technical-Specification.md` v0.5, sections 3.4, 5.8, 10.3, 11, 15.6, 17.4, 18
 - **Related:** ADR-0002 (reserved for library choices, not written yet)
@@ -44,7 +44,7 @@ The change must not weaken certificate verification, break classical connections
 - The key exchange that Sentbook's own runtime negotiates with `api.sendgrid.com` and `api.eu.sendgrid.com`. No connection was made to the provider while this ADR was written.
 - The hybrid handshake with PHP 8.4 on Debian 13.
 
-## Decision (proposed)
+## Decision
 
 1. Prefer TLS 1.3, keep TLS 1.2 as the minimum, and allow classical key exchange.
 2. Rely on the TLS library's default groups. Do not force or remove X25519MLKEM768.
@@ -53,6 +53,7 @@ The change must not weaken certificate verification, break classical connections
 5. Prefer OpenSSL 3.5 or newer; report older libraries as not ready instead of refusing to run.
 6. Report library versions, readiness and the negotiated group separately. Only a real handshake counts as evidence of post-quantum key exchange.
 7. Measure the group with a request that carries no credentials, because the log that contains the group also contains request headers.
+8. Make `ext-curl` a required PHP extension (D-Q14). Justification: it is part of PHP, is packaged by Debian and included in the official PHP image, and is the only transport considered here that exposes the negotiated group. It adds no new service and no Composer package.
 
 ## Alternatives considered
 
@@ -64,8 +65,8 @@ The change must not weaken certificate verification, break classical connections
 
 ## Consequences
 
-- No approved decision (D1–D18, D-Q1–D-Q13) changes, and no code changes with this ADR.
-- Reading the negotiated group depends on libcurl. If ADR-0002 does not approve `ext-curl`, connections can still use the hybrid group, but the result is `not_observable`.
+- No earlier decision (D1–D18, D-Q1–D-Q13) changes, and no code changes with this ADR. `ext-curl` is added to `composer.json`, CI and `CONTRIBUTING.md` in Stage 2.
+- Reading the negotiated group depends on libcurl, so an installation without `ext-curl` is not supported.
 - The probe depends on the format of a debug line and needs a test for every supported curl version.
 - Post-quantum key exchange covers data in transit only. Stored data, backups, logs and credential envelopes are not covered (specification 10.3).
 - The facts are checked again after Q1 2027 and before the release candidate. New evidence is added to this ADR as a dated section.
