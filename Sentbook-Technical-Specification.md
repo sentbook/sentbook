@@ -1313,7 +1313,7 @@ All commands document exit codes, support `--no-interaction`, and write structur
 
 ## 19. Implementation stages
 
-Each stage ends with tests, a report (changed files, test results, remaining risks) and maintainer approval. No push, image publication, deployment or paid resource without explicit approval.
+Each stage ends with tests, a report (changed files, test results, remaining risks) and maintainer approval. Topic branches may be pushed and pull requests opened; no merge, release, image publication, deployment or paid resource without explicit approval.
 
 | Stage | Scope | Exit criterion |
 |---|---|---|

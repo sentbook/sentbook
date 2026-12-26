@@ -13,7 +13,8 @@ If code and specification disagree, stop and ask the maintainer. Do not silently
 ## Hard rules
 
 - **Work only within the current stage** (see `IMPLEMENTATION-PLAN.md`). Do not start the next stage without approval. Each stage ends with a report: changed files, test results, remaining risks.
-- **No commit, push, tag, image publication, deployment or paid resource** without explicit maintainer approval.
+- **Branches and pull requests:** the assistant MAY commit to topic branches, push them and open pull requests without asking each time (maintainer approval of 2026-12-26). This does not approve starting a new stage.
+- **No merge, push to `main`, force push, tag, release, image publication, deployment, repository settings change or paid resource** without explicit maintainer approval.
 - **English** for code, comments, commit messages, UI and public documentation. Reports to the maintainer may be in another language if requested.
 - **No references to any specific organization** (D18). Use neutral names and `example.com` / `example.org`.
 - **No real data and no secrets** in the repository, tests, fixtures, logs, issues or reports: no API keys, email addresses, message IDs or provider responses. Stage 0 probe reports are private and stay outside the repository.

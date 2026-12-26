@@ -1,6 +1,6 @@
 # Implementation plan
 
-Tracks progress against the stages in section 19 of `Sentbook-Technical-Specification.md`. Each stage ends with tests, a report (changed files, test results, remaining risks) and maintainer approval. No push, image publication, deployment or paid resource without explicit approval.
+Tracks progress against the stages in section 19 of `Sentbook-Technical-Specification.md`. Each stage ends with tests, a report (changed files, test results, remaining risks) and maintainer approval. Topic branches may be pushed and pull requests opened; no merge, release, image publication, deployment or paid resource without explicit approval.
 
 ## Status overview
 
