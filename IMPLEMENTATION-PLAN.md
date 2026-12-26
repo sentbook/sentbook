@@ -62,7 +62,8 @@ Moved to later stages (they need artifacts that do not exist yet):
 
 Exit criterion: unit tests for query construction, parsing and errors.
 
-1. ADR-0002: library choices for HTTP client, clock and validation (no new infrastructure).
+1. ADR-0002: library choices for HTTP client, clock and validation (no new infrastructure). It builds on D-Q14 (`ext-curl` is required).
+   Add `ext-curl` to `composer.json`, the CI extension list and `CONTRIBUTING.md`.
 2. Provider-neutral contracts and value objects (spec 4.1): `ProviderAdapter`, `WindowedListSource`, `DetailSource`, `ProviderCapabilities`, `TimeWindow` (half-open, UTC, whole seconds), `MessageSummary`, `MessageDetail`, `ProviderEvent`, `NormalizedStatus`, `RateLimitObservation`, `ResponseOutcome` (spec 5.6).
 3. SendGrid adapter on Symfony HttpClient with a host allowlist (`global`, `eu`), TLS verification, no cross-host redirects, explicit timeouts and a body size cap.
 4. Query builder: `TIMESTAMP "YYYY-MM-DDTHH:MM:SSZ"` from validated `DateTimeImmutable` values only; allowlisted statuses; retention floor clipping (spec 6.12).
@@ -70,6 +71,22 @@ Exit criterion: unit tests for query construction, parsing and errors.
 6. Status and event normalization (spec 5.4), field allowlist (spec 5.5), length caps with truncation flags.
 7. Rate-limit header parsing (spec 6.8): `Retry-After` honored only on 429; `X-RateLimit-Reset` as a bounded provisional hint.
 8. Mock HTTP transport fixtures with synthetic data only, including the scenarios of spec 17.4 that apply to a single request.
+9. Shared outbound client factory with the TLS rules of spec 3.4: TLS 1.2 minimum, TLS 1.3 preferred, verification that cannot be disabled, system CA store, no pinning, no custom group list.
+10. Guard against leaking HTTP client debug output (spec 11), with a test that uses a synthetic key.
+11. Negotiation probe and strict parser (spec 15.6), without credentials.
+12. TLS failure tests against a local test server (spec 17.4), except the hybrid case.
+
+## Post-quantum TLS readiness — tasks in later stages
+
+These tasks belong to their stages and do not start earlier (spec 3.4, 5.8, 15.6; ADR-0003).
+
+| Task | Stage |
+|---|---|
+| `sentbook:doctor` output: library versions, TLS 1.3 support, readiness, `--provider-tls` | 7 |
+| Hybrid handshake test in the Debian 13 based release image; check of the TLS library that PHP and libcurl use there | 7 |
+| `docs/operations.md`: TLS troubleshooting; `docs/security-model.md`: scope of post-quantum protection; `docs/provider-sendgrid.md`: transport status | 7 |
+| Transport security gate against the real SendGrid endpoint (spec 18), with maintainer approval of the environment and key | 8 |
+| Recheck of the provider's announcement and of spec 5.8 | After Q1 2027, and before the release candidate |
 
 ## Decisions waiting for the maintainer
 

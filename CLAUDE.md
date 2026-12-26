@@ -4,7 +4,7 @@ Instructions for AI-assisted development of Sentbook. Read this file first in ev
 
 ## Sources of truth
 
-1. `Sentbook-Technical-Specification.md` (current version in its header): requirements, decisions D1–D18 and D-Q1–D-Q13, stages.
+1. `Sentbook-Technical-Specification.md` (current version in its header): requirements, decisions D1–D18 and D-Q1–D-Q14, stages.
 2. `docs/adr/`: architecture decision records. ADR-0001 defines what is known about the SendGrid Email Logs API.
 3. `IMPLEMENTATION-PLAN.md`: current stage, its tasks and what is deferred.
 
