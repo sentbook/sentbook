@@ -4,7 +4,7 @@
 
 Sentbook is a self-hosted, open source archive of outbound email delivery metadata. It polls your email provider's API, keeps the delivery history of your messages (statuses, events, SMTP responses, bounce classifications) for as long as you decide, and lets you diagnose delivery problems months after the provider has deleted its own logs.
 
-> **Status: early development (pre-alpha).** The project skeleton and CI are in place. There is no synchronization engine and no user interface yet. Do not use it in production. See [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) for progress.
+> **Status: early development (pre-alpha).** The project skeleton, CI and provider-neutral contracts are in place. There is no provider integration, no synchronization engine and no user interface yet. Do not use it in production. See [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) for progress.
 
 ## Principles
 

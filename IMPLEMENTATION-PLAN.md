@@ -2,13 +2,19 @@
 
 Tracks progress against the stages in section 19 of `Sentbook-Technical-Specification.md`. Each stage ends with tests, a report (changed files, test results, remaining risks) and maintainer approval. Topic branches may be pushed and pull requests opened; no merge, release, image publication, deployment or paid resource without explicit approval.
 
+## Current position (2026-12-26)
+
+- Stages 0 and 1 are completed. Stage 2 is approved and started, and is paused by the maintainer.
+- `main` contains the Symfony skeleton, the approved libraries and the provider contracts in `src/Provider/`. There is no provider-specific code, no network access and no database schema yet.
+- **Next task:** Stage 2, tasks 9, 10 and 12 (outbound HTTP client), because the SendGrid adapter (task 3) depends on them.
+
 ## Status overview
 
 | Stage | Scope | Status |
 |---|---|---|
 | 0 | SendGrid Email Logs contract verification | Completed with documented limitations (ADR-0001) |
 | 1 | Skeleton and CI | Completed (2026-12-26) |
-| 2 | Domain and provider adapter | In progress (approved 2026-12-26) |
+| 2 | Domain and provider adapter | In progress since 2026-12-26, currently paused; tasks 1 and 2 done |
 | 3 | Sync engine and detail archive | Not started |
 | 4 | Security foundation | Not started |
 | 5 | User interface | Not started |
@@ -61,23 +67,26 @@ Moved to later stages (they need artifacts that do not exist yet):
 | Dependabot for Docker | 7 |
 | `CODE_OF_CONDUCT.md` | Before the first public release |
 
-## Stage 2 — Domain and provider adapter (in progress)
+## Stage 2 — Domain and provider adapter (in progress, paused)
 
-Exit criterion: unit tests for query construction, parsing and errors.
+Exit criterion: unit tests for query construction, parsing and errors; TLS failure tests (spec 17.4).
 
-1. ADR-0002 (accepted 2026-12-26): `symfony/http-client`, `symfony/clock` and own response validation. It builds on D-Q14 (`ext-curl` is required).
-   Add the packages and `ext-curl` to `composer.json`, the CI extension list and `CONTRIBUTING.md`.
-2. Provider-neutral contracts and value objects (spec 4.1): `ProviderAdapter`, `WindowedListSource`, `DetailSource`, `ProviderCapabilities`, `TimeWindow` (half-open, UTC, whole seconds), `MessageSummary`, `MessageDetail`, `ProviderEvent`, `NormalizedStatus`, `RateLimitObservation`, `ResponseOutcome` (spec 5.6).
-3. SendGrid adapter on Symfony HttpClient with a host allowlist (`global`, `eu`), TLS verification, no cross-host redirects, explicit timeouts and a body size cap.
-4. Query builder: `TIMESTAMP "YYYY-MM-DDTHH:MM:SSZ"` from validated `DateTimeImmutable` values only; allowlisted statuses; retention floor clipping (spec 6.12).
-5. Response classification and validation (spec 5.6) and field levels (spec 5.7).
-6. Status and event normalization (spec 5.4), field allowlist (spec 5.5), length caps with truncation flags.
-7. Rate-limit header parsing (spec 6.8): `Retry-After` honored only on 429; `X-RateLimit-Reset` as a bounded provisional hint.
-8. Mock HTTP transport fixtures with synthetic data only, including the scenarios of spec 17.4 that apply to a single request.
-9. Shared outbound client factory with the TLS rules of spec 3.4: TLS 1.2 minimum, TLS 1.3 preferred, verification that cannot be disabled, system CA store, no pinning, no custom group list.
-10. Guard against leaking HTTP client debug output (spec 11), with a test that uses a synthetic key.
-11. Negotiation probe and strict parser (spec 15.6), without credentials.
-12. TLS failure tests against a local test server (spec 17.4), except the hybrid case.
+The numbers are identifiers, not an order. Tasks 9, 10 and 12 come before task 3.
+
+1. **Done (#6, #7).** ADR-0002 (accepted 2026-12-26): `symfony/http-client`, `symfony/clock` and own response validation. It builds on D-Q14 (`ext-curl` is required).
+   The packages and `ext-curl` are in `composer.json`, the CI extension list and `CONTRIBUTING.md`. The default `http_client` service is disabled.
+2. **Done (#8).** Provider-neutral contracts and value objects (spec 4.1): `ProviderAdapter`, `WindowedListSource`, `DetailSource`, `ProviderCapabilities`, `TimeWindow` (half-open, UTC, whole seconds), `MessageSummary`, `MessageDetail`, `ProviderEvent`, `NormalizedStatus`, `RateLimitObservation`, `ResponseOutcome` (spec 5.6).
+3. **Open.** SendGrid adapter on Symfony HttpClient with a host allowlist (`global`, `eu`), TLS verification, no cross-host redirects, explicit timeouts and a body size cap.
+4. **Open.** Query builder: `TIMESTAMP "YYYY-MM-DDTHH:MM:SSZ"` from validated `DateTimeImmutable` values only; allowlisted statuses; retention floor clipping (spec 6.12).
+5. **Open.** Response classification and validation (spec 5.6) and field levels (spec 5.7).
+6. **Open.** Status and event normalization (spec 5.4), field allowlist (spec 5.5), length caps with truncation flags.
+7. **Open.** Rate-limit header parsing (spec 6.8): `Retry-After` honored only on 429; `X-RateLimit-Reset` as a bounded provisional hint.
+8. **Open.** Mock HTTP transport fixtures with synthetic data only, including the scenarios of spec 17.4 that apply to a single request.
+9. **Open.** Shared outbound client factory with the TLS rules of spec 3.4: TLS 1.2 minimum, TLS 1.3 preferred, verification that cannot be disabled, system CA store, no pinning, no custom group list.
+10. **Open.** Guard against leaking HTTP client debug output (spec 11), with a test that uses a synthetic key.
+11. **Open.** Negotiation probe and strict parser (spec 15.6), without credentials.
+12. **Open.** TLS failure tests against a local test server (spec 17.4), except the hybrid case.
+13. **Open.** Clock service configured in UTC and injected as `Psr\Clock\ClockInterface` (ADR-0002), together with the first code that needs the current time.
 
 ## Post-quantum TLS readiness — tasks in later stages
 
