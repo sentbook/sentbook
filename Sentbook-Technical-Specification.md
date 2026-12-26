@@ -25,6 +25,7 @@ Transport security and post-quantum readiness, prompted by Twilio's December 202
 - **Limits (10.3):** post-quantum key exchange protects data in transit only, not PostgreSQL, backups or logs.
 - **Debug output (11):** the HTTP client's debug log contains the `Authorization` header and MUST NOT be logged or stored.
 - **Tests and gates (17.4, 18, 19):** TLS failure tests, a hybrid handshake test in the release image, and live verification before a release candidate.
+- **Stage 1 (19):** completed; CI is green on the empty application.
 - **New decision D-Q14 (20):** `ext-curl` is a required PHP extension. It is added to the project in Stage 2.
 
 ### v0.4 (2026-12-20)
@@ -160,7 +161,7 @@ Worker (bin/console sentbook:worker, user sentbook-worker) ───────
 - `Admin/` — settings, audit log, update check, health.
 - `Ui/` — controllers, forms and Twig templates. Templates never read provider JSON.
 
-### 3.3 Libraries (candidates, to be confirmed with an ADR at Stage 1)
+### 3.3 Libraries (candidates, to be confirmed with an ADR before the stage that uses them)
 
 - `scheb/2fa-bundle`, `scheb/2fa-totp` and `scheb/2fa-backup-code` 8.x (MIT; Symfony `^7.4 || ^8.0`; PHP 8.4+). The bundle provides the "2FA in progress" authentication state. Forced enrollment under the Required policy is NOT built in and MUST be implemented by Sentbook (section 9.3). The bundle's published security advisories MUST be reviewed before pinning a version.
 - A local QR code renderer producing SVG (for example `bacon/bacon-qr-code` or `endroid/qr-code`; choose in an ADR).
@@ -1317,7 +1318,7 @@ Each stage ends with tests, a report (changed files, test results, remaining ris
 | Stage | Scope | Exit criterion |
 |---|---|---|
 | **0. Contract verification** — **completed with documented limitations** (2026-12-20) | Appendix A, run by the maintainer with `tools/sendgrid-api-probe.ps1` (Appendix B). Core tests T01–T11 on one global parent account. | Done: sanitized report reviewed (kept private, outside the repository); findings in ADR-0001; defaults for granularity, retention and rate limits set. Open: U1 minimal scope, U4 saturation, U6 lag, U9 subusers and EU, U11 at 1000 records (5.2). |
-| 1. Skeleton and CI — **in progress** | Symfony 7.4 project, repository files, CI baseline, ADRs (Stage 0 findings; stack and libraries to follow). No sync engine, no admin UI. | CI green on an empty application. |
+| 1. Skeleton and CI — **completed** (2026-12-26) | Symfony 7.4 project, repository files, CI baseline, ADR-0001 and ADR-0003. Library ADRs follow in the stages that need them (3.3). No sync engine, no admin UI. | CI green on an empty application. |
 | 2. Domain and adapter | Provider contracts, DTOs, SendGrid adapter on mock HTTP transport, normalization, allowlists. | Unit tests for queries, parsing, errors; TLS failure tests (17.4). |
 | 3. Sync engine and detail archive | Migrations, segments, scheduler, budgets, importer, status history, detail policy, completeness, alerts, lease. | Integration tests and the 30-day scheduler simulation pass. |
 | 4. Security foundation | Users, sessions, roles, TOTP with policy and enforcement, recovery codes, step-up re-authentication, key management and envelopes, audit log, jobs. | Functional security tests, including the route-enumeration bypass test. |
