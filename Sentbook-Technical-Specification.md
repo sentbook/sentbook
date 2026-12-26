@@ -1,6 +1,6 @@
 # Sentbook — Technical Specification
 
-**Status:** implementation baseline, v0.5 (supersedes v0.4)
+**Status:** implementation baseline, v0.6 (supersedes v0.5)
 **Date:** 2026-12-26
 **Audience:** Claude Code and project maintainers
 **Tagline:** Your email history. Your rules.
@@ -14,6 +14,10 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ---
 
 ## 0. Changelog
+
+### v0.6 (2026-12-26)
+
+- **Unknown event types (5.5, 7.3, D-Q15):** event types that Sentbook does not know are always stored, with raw type, timestamp and identifier only. They form their own event class, which has no setting.
 
 ### v0.5 (2026-12-26)
 
@@ -329,7 +333,7 @@ Per event class (section 7.3):
 - `dropped`, `cancel_drop`: `reason`, `message`, `pool`.
 - `spamreport`, `unsubscribe`, `group_unsubscribe`, `group_resubscribe`: type, timestamp, `asm_group_id`, `date`.
 - `open`, `click`: type, timestamp and `sg_machine_open` only. `ip`, `useragent` and `url` are never stored (D-Q6).
-- Unknown event types: type, timestamp and identifier only.
+- Unknown event types: type, timestamp and identifier only, always stored (7.3, D-Q15).
 - Never stored on any event: `email` (the recipient is already on the message record), `sg_message_id` (implied by the parent), `useragent`, `sg_content_type`, and any attribute not listed above. Stage 0 observed `email`, `ip`, `useragent` and `sg_content_type` on `open` events and `useragent` and `client_ip` on `received` events; they are discarded in memory.
 
 ### 5.6 Response validation and missing fields
@@ -646,6 +650,7 @@ Make delivery diagnosis possible months after sending: metadata, subject, sender
 | Delivery | processed, received, deferred, delivered, bounce, dropped, cancel_drop | always stored |
 | Recipient actions | spamreport, unsubscribe, group_unsubscribe, group_resubscribe | stored (setting; deliverability-relevant; no tracking attributes) |
 | Engagement | open, click | **not stored** (separate setting; when enabled, only type, time and `sg_machine_open`) |
+| Unknown | any type not listed above | always stored, without attributes (D-Q15) |
 
 Events of disabled classes are discarded in memory at import time and never written. Changing a setting affects only future imports. Turning a class off offers to purge already stored events of that class.
 
@@ -1331,7 +1336,7 @@ Each stage ends with tests, a report (changed files, test results, remaining ris
 
 ## 20. Resolved decisions (v0.3, confirmed in v0.4)
 
-All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20; D-Q14 was added on 2026-12-26. D-Q11 and D-Q13 are provisional and are confirmed or adjusted from real data (Stage 0 and the scheduler simulation).
+All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20; D-Q14 and D-Q15 were added on 2026-12-26. D-Q11 and D-Q13 are provisional and are confirmed or adjusted from real data (Stage 0 and the scheduler simulation).
 
 | # | Topic | Decision |
 |---|---|---|
@@ -1349,6 +1354,7 @@ All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20
 | D-Q12 | Re-import of deliberately deleted data | Prevented. Re-adding an account with a matching retired scope reattaches its markers by default (12.2–12.4). |
 | D-Q13 | Full verification of older history | Every 24 h (`rotation_period`), configurable. Retained after Stage 0; its performance and the shares of 6.7 are verified in the scheduler simulation (17.4). |
 | D-Q14 | cURL extension | `ext-curl` is a required PHP extension, so that the negotiated key exchange can be observed (3.4, 15.6). Decided on 2026-12-26; the justification is in ADR-0003. |
+| D-Q15 | Event types unknown to Sentbook | Always stored with raw type, timestamp and identifier only (5.5, 7.3), because the provider deletes them after its retention period. When a type becomes known, it is assigned to a class in a new version. Decided on 2026-12-26. |
 
 Remaining items to confirm: the scheduler simulation for D-Q11 and D-Q13, and the points of 5.2 marked **[unverified]**.
 
