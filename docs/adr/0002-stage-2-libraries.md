@@ -1,6 +1,6 @@
 # ADR-0002: Libraries for HTTP, time and response validation
 
-- **Status:** Proposed (needs maintainer approval)
+- **Status:** Accepted by the maintainer on 2026-12-26
 - **Date:** 2026-12-26
 - **Specification:** `Sentbook-Technical-Specification.md` v0.5, sections 3.1, 3.3, 3.4, 5.6, 5.7, 6.8, 11, 15.6
 - **Related:** ADR-0001 (SendGrid contract), ADR-0003 (outbound TLS), decision D-Q14 (`ext-curl`)
@@ -9,7 +9,7 @@
 
 Stage 2 builds the provider contracts and the SendGrid adapter. It needs an HTTP client, a replaceable clock and a way to validate provider responses. Every new runtime dependency needs a justification, and no new service may be introduced.
 
-## Decision (proposed)
+## Decision
 
 | Need | Choice | New runtime packages |
 |---|---|---|
