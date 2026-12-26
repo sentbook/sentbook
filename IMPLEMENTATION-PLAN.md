@@ -8,7 +8,7 @@ Tracks progress against the stages in section 19 of `Sentbook-Technical-Specific
 |---|---|---|
 | 0 | SendGrid Email Logs contract verification | Completed with documented limitations (ADR-0001) |
 | 1 | Skeleton and CI | Completed (2026-12-26) |
-| 2 | Domain and provider adapter | Next; starts after maintainer approval |
+| 2 | Domain and provider adapter | In progress (approved 2026-12-26) |
 | 3 | Sync engine and detail archive | Not started |
 | 4 | Security foundation | Not started |
 | 5 | User interface | Not started |
@@ -61,7 +61,7 @@ Moved to later stages (they need artifacts that do not exist yet):
 | Dependabot for Docker | 7 |
 | `CODE_OF_CONDUCT.md` | Before the first public release |
 
-## Stage 2 — Domain and provider adapter (next)
+## Stage 2 — Domain and provider adapter (in progress)
 
 Exit criterion: unit tests for query construction, parsing and errors.
 
@@ -93,4 +93,5 @@ These tasks belong to their stages and do not start earlier (spec 3.4, 5.8, 15.6
 
 ## Decisions waiting for the maintainer
 
+- ADR-0002 (`symfony/http-client`, `symfony/clock`, own response validation): needed before the packages are added.
 - Library ADR for 2FA (`scheb/2fa-*`) and QR code rendering (spec 3.3): due before Stage 4.
