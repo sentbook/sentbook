@@ -7,8 +7,8 @@ Tracks progress against the stages in section 19 of `Sentbook-Technical-Specific
 | Stage | Scope | Status |
 |---|---|---|
 | 0 | SendGrid Email Logs contract verification | Completed with documented limitations (ADR-0001) |
-| 1 | Skeleton and CI | Conditionally accepted; closes when the first CI run is green |
-| 2 | Domain and provider adapter | Not started |
+| 1 | Skeleton and CI | Completed (2026-12-26) |
+| 2 | Domain and provider adapter | Next; starts after maintainer approval |
 | 3 | Sync engine and detail archive | Not started |
 | 4 | Security foundation | Not started |
 | 5 | User interface | Not started |
@@ -22,9 +22,9 @@ Tracks progress against the stages in section 19 of `Sentbook-Technical-Specific
 - Findings in `docs/adr/0001-sendgrid-email-logs-contract.md` and specification 5.1–5.2.
 - Open points, covered by the mock provider until verified live: U1 minimal key scope, U4 saturation, U6 ingestion lag, U9 subusers and EU region, U11 behavior at 1000 records. Provisional: rate-limit observations (U5).
 
-## Stage 1 — Skeleton and CI
+## Stage 1 — Skeleton and CI (completed)
 
-Exit criterion: CI green on an empty application.
+Exit criterion: CI green on an empty application. Met on 2026-12-26: the first CI run on `main` passed, including the PostgreSQL 17 integration tests, and later runs on `main` and on pull requests passed as well.
 
 Done:
 
@@ -36,13 +36,16 @@ Done:
 - [x] Baseline tests: committed configuration guard (unit), kernel boot and database platform, HTTP 404 smoke (functional), PostgreSQL 17 server check (integration, group `database`).
 - [x] GitHub Actions `ci.yml`: validate, audit, lint, code style, PHPStan, PHPUnit against `postgres:17-trixie`, PSScriptAnalyzer on `tools/*.ps1`; actions pinned by commit SHA; `permissions: contents: read`. Dependabot for Composer and GitHub Actions.
 - [x] `README.md`, `LICENSE` (MIT, Sentbook contributors), `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CLAUDE.md`, `.gitignore`.
-
-Remaining before the stage can close:
-
-- [ ] Maintainer review, first commit and push (requires approval).
-- [ ] First CI run green, including the PostgreSQL integration tests (not run locally: the local PHP has no `pdo_pgsql`).
+- [x] Maintainer review, first commit and push.
+- [x] First CI run green, including the PostgreSQL integration tests (not run locally: the local PHP has no `pdo_pgsql`).
 - [x] GitHub organization and repository security settings (configured by the maintainer).
-- [ ] After the first green CI run: branch protection for `main` and mandatory full-SHA pinning of Actions.
+- [x] Branch protection for `main`: pull request required, all three CI jobs required, no force push, no deletion. No approving review is required while the project has one maintainer; revisit when a second one joins.
+- [x] Mandatory full-SHA pinning of Actions in the repository settings (confirmed by the maintainer).
+
+Remaining risks:
+
+- The application is still empty, so CI proves the tooling and not any product behavior.
+- CI runs on Ubuntu 24.04, while production targets Debian 13. Tests in the Debian 13 based image follow in Stage 7.
 
 Moved to later stages (they need artifacts that do not exist yet):
 
