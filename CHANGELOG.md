@@ -12,3 +12,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Code quality tooling: PHPUnit, PHPStan (maximum level), PHP-CS-Fixer.
 - GitHub Actions CI and Dependabot configuration.
 - Technical specification, ADR-0001 (SendGrid Email Logs contract) and the Stage 0 API probe script.
+- Technical specification v0.5 and ADR-0003 (proposed): outbound TLS rules and readiness for post-quantum key exchange. Documentation only.

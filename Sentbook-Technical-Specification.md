@@ -1,7 +1,7 @@
 # Sentbook — Technical Specification
 
-**Status:** implementation baseline, v0.4 (supersedes v0.3)
-**Date:** 2026-12-20
+**Status:** implementation baseline, v0.5 (supersedes v0.4)
+**Date:** 2026-12-26
 **Audience:** Claude Code and project maintainers
 **Tagline:** Your email history. Your rules.
 **Repository:** `github.com/sentbook/sentbook`
@@ -9,11 +9,23 @@
 **License:** MIT
 **Language:** English for source code, comments, UI, tests and public documentation.
 
-The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119. Facts about third-party APIs are marked **[verified]** (confirmed in official documentation on 2026-12-20), **[observed]** (seen in the Stage 0 probe run against one live account on 2026-12-20; provisional, not a provider guarantee) or **[unverified]** (not tested; the conservative assumption stated next to the dependent design applies). The evidence and its limits are recorded in `docs/adr/0001-sendgrid-email-logs-contract.md`.
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119. Facts about third-party APIs are marked **[verified]** (confirmed in official documentation on 2026-12-20, or on the date given next to the mark), **[observed]** (seen in the Stage 0 probe run against one live account on 2026-12-20; provisional, not a provider guarantee), **[announced]** (stated by a provider as planned; never relied on until verified) or **[unverified]** (not tested; the conservative assumption stated next to the dependent design applies). The evidence and its limits are recorded in `docs/adr/0001-sendgrid-email-logs-contract.md`.
 
 ---
 
 ## 0. Changelog
+
+### v0.5 (2026-12-26)
+
+Transport security and post-quantum readiness, prompted by Twilio's December 2026 announcement about TLS 1.3 with hybrid key exchange. The architecture, stack and decisions D1–D18 and D-Q1–D-Q13 are unchanged. The rationale and evidence are in ADR-0003 (Proposed).
+
+- **Outbound TLS (3.4, new):** TLS 1.3 preferred, TLS 1.2 as the floor, hybrid key exchange X25519MLKEM768 used when both sides support it and classical key exchange otherwise. Certificate and host name verification can never be weakened. No certificate pinning; trust comes from the operating system's CA store.
+- **SendGrid transport status (5.8, new):** separates what is available from what is announced.
+- **Diagnostics (15.6, new):** `sentbook:doctor` reports the runtime's TLS libraries and readiness; `sentbook:doctor --provider-tls` measures the key exchange that is actually negotiated, without credentials.
+- **Limits (10.3):** post-quantum key exchange protects data in transit only, not PostgreSQL, backups or logs.
+- **Debug output (11):** the HTTP client's debug log contains the `Authorization` header and MUST NOT be logged or stored.
+- **Tests and gates (17.4, 18, 19):** TLS failure tests, a hybrid handshake test in the release image, and live verification before a release candidate.
+- **Open for the maintainer (20):** `ext-curl` as a required extension, to be decided in ADR-0002.
 
 ### v0.4 (2026-12-20)
 
@@ -156,6 +168,34 @@ Worker (bin/console sentbook:worker, user sentbook-worker) ───────
 - libsodium through PHP's bundled `sodium` extension.
 
 Every new runtime dependency requires a short justification in the pull request.
+
+### 3.4 Outbound TLS
+
+These rules apply to every outbound HTTPS connection (provider APIs and `api.github.com`).
+
+**Protocol and key exchange**
+- TLS 1.3 is preferred. TLS 1.2 is the minimum and remains allowed during the transition. TLS 1.2 cannot use hybrid key exchange.
+- When the runtime and the server both support it, connections SHOULD use the hybrid group **X25519MLKEM768** (X25519 combined with ML-KEM-768, NIST FIPS 203). Otherwise they use a classical group. A classical connection is valid and MUST NOT be treated as an error.
+- The group list is left to the TLS library's defaults. OpenSSL 3.5 offers X25519MLKEM768 and X25519 key shares by default. **[verified 2026-12-26]** Sentbook MUST NOT set a group list that removes the hybrid group, and MUST NOT require the hybrid group for normal operation.
+- Sentbook MUST NOT implement cryptographic algorithms for TLS itself. TLS comes only from the maintained system library.
+
+**Verification**
+- The certificate chain and the host name MUST be verified on every connection. No setting, environment variable, command option or fallback may disable or relax this.
+- A TLS failure is a `transport_error` (5.6) and follows the backoff of 6.8. It MUST NOT be retried with weaker settings.
+- Compatibility problems are fixed in the environment (library, CA store, network device), never by weakening verification. The larger ClientHello of a hybrid handshake can expose faulty firewalls or TLS-inspecting proxies; this is documented in `docs/operations.md`.
+
+**Certificate changes**
+- Trust comes from the operating system's CA store. Sentbook MUST NOT pin provider certificates, public keys or issuing CAs, and MUST NOT ship its own CA bundle. Provider certificate renewals and CA changes then need no application change, only a current `ca-certificates` package or image.
+
+**Runtime**
+- Preferred: OpenSSL 3.5 (LTS) or newer, or an equivalent maintained TLS library that supports X25519MLKEM768. Both reference platforms are based on Debian 13, which ships OpenSSL 3.5 and curl 8.14.1. **[verified 2026-12-26]**
+- An older, still supported library remains usable with classical key exchange and is reported as "not ready" (15.6).
+- The operating system, TLS library, curl, PHP and dependencies MUST be versions that still receive security updates.
+- The library that matters is the one used by the HTTP client in the worker. PHP's `openssl` extension and libcurl can be linked against different libraries, and the `openssl` or `curl` command-line tools can differ from both.
+
+**HTTP client**
+- All outbound clients are created by one factory that applies these rules. Diagnostics (15.6) use the same factory, so that they test the configuration that is really used.
+- Symfony HttpClient uses libcurl only when `ext-curl` is loaded; otherwise it can fall back to PHP streams. PHP 8.4 streams report the protocol and cipher but not the key exchange group. **[verified 2026-12-26]** The recommended transport is therefore `CurlHttpClient` with `ext-curl` as a required extension. This is **not yet approved**; it is decided in ADR-0002. Until then, the negotiated group is reported as `not_observable` when libcurl is not in use.
 
 ---
 
@@ -334,6 +374,21 @@ Further rules:
 - Derived columns (`sender_domain`, `recipient_domain`) are NULL when their source is NULL.
 - Validation code, DTOs and migrations MUST follow this table. A new provider field starts as provider optional until it is documented and observed otherwise.
 - Stage 0 found no missing or null documented-required list fields in its sample; this does not change their level.
+
+### 5.8 Transport security status
+
+Checked on 2026-12-26. Details and sources: ADR-0003.
+
+| Topic | Status |
+|---|---|
+| TLS 1.2 or newer required by SendGrid | Available. **[verified 2026-12-26]** |
+| Hybrid key exchange on the Twilio REST API (`api.twilio.com`) and Twilio Console | Available, according to Twilio. **[verified 2026-12-26]** Sentbook does not use these hosts, so this is not evidence for SendGrid. |
+| Hybrid key exchange on all public Twilio endpoints, and updated SDKs | Planned for the end of Q1 2027. **[announced]** Sentbook does not use the provider SDK. |
+| Hybrid key exchange on `api.sendgrid.com` | Not confirmed by official documentation. Third-party measurements changed from classical to post-quantum in December 2026. **[unverified]** |
+| Hybrid key exchange on `api.eu.sendgrid.com` | No information. **[unverified]** |
+| Provider certificate changes | Twilio moves its classic REST APIs to another certificate manager from 2027-03-31. **[announced]** Official pages do not say whether SendGrid hosts are affected. No action is needed either way, because Sentbook does not pin certificates (3.4). |
+
+Conservative assumption: the connection uses classical key exchange until a measurement (15.6) shows otherwise. The result is recorded separately for each region, because one host says nothing about the other. Provider support can also be withdrawn, so a measurement describes only the time at which it was made.
 
 ---
 
@@ -863,6 +918,14 @@ Does not protect:
 - An attacker with database write access who restores an older envelope together with its old `credential_version` (both columns are in the database).
 - A compromised web process capturing keys entered while it is compromised, or enqueuing jobs that make the worker use stored keys. Keys still go only to allowlisted provider hosts.
 
+**Scope of post-quantum protection.** Hybrid key exchange in TLS (3.4) protects the confidentiality of data **in transit** against traffic that is recorded now and decrypted later. It does not protect:
+- data stored in PostgreSQL, database dumps, other backups, the erasure journal or local logs;
+- the credential envelopes of 10.1: libsodium sealed boxes use X25519 and are not post-quantum;
+- server authentication: provider certificates still use classical signatures;
+- connections that negotiated a classical group, or traffic between the browser, Nginx and PostgreSQL.
+
+The UI and documentation MUST NOT describe Sentbook or its archive as "quantum-safe". Protection of stored data depends on disk encryption, backup encryption, access control and retention.
+
 Post-MVP hardening option: the web process signs envelopes with an Ed25519 key (`sodium_crypto_sign_detached`) and the worker verifies the signature. This protects against database-only attackers but not against web compromise. The limitations above MUST be documented in `docs/security-model.md`.
 
 ### 10.4 Rotation
@@ -899,6 +962,7 @@ In Compose, the same files are mounted as secrets only into the service that nee
 - **Output and transport:** Twig autoescaping everywhere. Provider text is never rendered as HTML. Strict CSP without `unsafe-inline` or `unsafe-eval` (`default-src 'self'`, no remote sources), `X-Content-Type-Options`, `Referrer-Policy: same-origin`, `frame-ancestors 'none'`, `Permissions-Policy`. No CDNs, external fonts or trackers. No open redirects.
 - **Input limits:** caps on form input, query date ranges (at most 400 days per search), export size, and provider response size.
 - **Errors and logs:** in production, error pages are generic and debug is off. Logs are structured JSON to stdout/journald. Subjects, email addresses, SMTP text, tokens, codes and payloads are redacted from logs.
+- **HTTP client debug output:** libcurl's verbose log, which Symfony's `CurlHttpClient` collects in memory as `getInfo('debug')`, contains request headers including `Authorization`. The value of `getInfo()` or `getInfo('debug')` MUST NOT be logged, stored, displayed or attached to exceptions. Only the credential-free probe of 15.6 may read it.
 - **Data minimization:** subject storage can be disabled; engagement is off by default; `custom_args` only by allowlist; no tracking attributes.
 - **Retention and deletion:** section 12. Data controllers set their own policy. Sentbook makes no compliance certification claim.
 - **Dependencies and supply chain:** section 17.
@@ -1058,7 +1122,7 @@ An original, responsive admin UI based on Tabler, with neutral branding, sidebar
 ### 15.3 Native installation (Debian 13)
 
 - Targets: Debian 13 on a VM, bare metal or an unprivileged LXC container. Initial sizing 2 vCPU, 2 GB RAM, 32 GB disk; adjust from measurements.
-- Packages from Debian: `nginx`, `php8.4-fpm` with the required extensions (`pgsql`, `intl`, `mbstring`, `xml`, `zip`, `opcache`; `sodium` is built in), `postgresql-17`, `composer` or a verified Composer PHAR.
+- Packages from Debian: `nginx`, `php8.4-fpm` with the required extensions (`pgsql`, `intl`, `mbstring`, `xml`, `zip`, `opcache`; `sodium` is built in), `postgresql-17`, `composer` or a verified Composer PHAR. `php8.4-curl` is added if ADR-0002 approves it (3.4). `ca-certificates` is required.
 - OS users: `sentbook` (owns code, runs CLI and migrations), `sentbook-web` (PHP-FPM pool), `sentbook-worker` (worker service).
 - Layout: `/opt/sentbook/releases/<version>/` plus a `current` symlink (code rollback); `/etc/sentbook/` (configuration and keys); `/var/lib/sentbook/` (erasure journal); logs in journald. The document root is `current/public/`.
 - `composer install --no-dev --classmap-authoritative` from the lockfile, `APP_ENV=prod`, `APP_DEBUG=0`. Release tarballs with vendored dependencies and checksums are published alongside images.
@@ -1104,6 +1168,37 @@ An original, responsive admin UI based on Tabler, with neutral branding, sidebar
 
   The runbook is exercised in CI (section 18).
 
+### 15.6 TLS and post-quantum diagnostics
+
+Three questions are answered separately. An answer to one MUST NOT be presented as an answer to another.
+
+| Question | Source | Command |
+|---|---|---|
+| Which libraries are in use? | PHP version; `curl_version()` (curl version and its TLS library); `OPENSSL_VERSION_TEXT` of PHP's `openssl` extension; the HTTP client class in use | `sentbook:doctor` (no network) |
+| Is the environment **ready**? | Whether libcurl's TLS library supports TLS 1.3 and X25519MLKEM768 | `sentbook:doctor` (no network) |
+| What was **negotiated**? | A real handshake with the provider host | `sentbook:doctor --provider-tls [--region=global\|eu]` |
+
+**Readiness** is `ready`, `not_ready` or `unknown`. OpenSSL 3.5 or newer counts as `ready`. A library that Sentbook does not recognize is `unknown`, never `ready`. `ready` is a statement about local capability and is always shown with the note that it does not prove the use of post-quantum key exchange.
+
+**Negotiation probe**
+- It runs only on request, as the worker's OS user or in the worker container, so that it uses the worker's libraries and network path.
+- It sends one HTTPS request to the fixed base URL of the selected region through the shared client factory (3.4), on a **new** connection and **without** an `Authorization` header or any account data. Any HTTP status, including 401, is a successful handshake. The response body is discarded.
+- It reads the negotiated values from libcurl's verbose line `SSL connection using <protocol> / <cipher> / <group> / <signature>`. All other lines are discarded in memory. PHP's `curl_getinfo()` has no field for the group. **[verified 2026-12-26]**
+- This line is debug text, not a stable interface. The parser is strict: a missing line, an unknown format or an empty group gives `not_observable`, never a guess.
+
+| Result | Meaning |
+|---|---|
+| `hybrid` | TLS 1.3 with X25519MLKEM768 |
+| `classical` | A verified connection with another group, or TLS 1.2 |
+| `not_observable` | A verified connection whose group could not be read |
+| `failed` | No verified connection; the error category is shown (DNS, connect, timeout, certificate, host name, handshake) |
+
+- Output: time, region, host, protocol, cipher, group, certificate verification result and library versions. It MUST NOT contain API keys, request headers, response bodies, account identifiers or user data.
+- `classical` and `not_observable` do not change the exit code of `sentbook:doctor` or the state of `sentbook:health:check`, because classical connections are allowed. `failed` is an error.
+- The probe is not available in the web UI, because web never calls provider APIs (3.1).
+
+**Independent check.** `openssl s_client -connect api.sendgrid.com:443 -tls1_3 -groups X25519MLKEM768 -brief` with OpenSSL 3.5 or newer shows whether the server accepts the group. It tests the command-line tool's library, not Sentbook's, so it supplements the probe and does not replace it.
+
 ---
 
 ## 16. CLI commands
@@ -1112,7 +1207,7 @@ An original, responsive admin UI based on Tabler, with neutral branding, sidebar
 |---|---|
 | `sentbook:worker [--time-limit] [--memory-limit]` | Long-running worker. |
 | `sentbook:migrate [--confirm-backup]` | Explicit schema migration. |
-| `sentbook:doctor` | Installation diagnostics. |
+| `sentbook:doctor [--provider-tls] [--region=global\|eu]` | Installation diagnostics, including TLS readiness. `--provider-tls` measures the negotiated key exchange with the provider (15.6). |
 | `sentbook:health:check` | Health and alerts for external monitoring (exit 0 ok, 1 degraded, 2 critical). |
 | `sentbook:user:create [--admin]`, `sentbook:user:reset-password`, `sentbook:user:reset-2fa`, `sentbook:user:deactivate` | User recovery and administration. |
 | `sentbook:security:set-2fa-policy`, `sentbook:security:reset-all-2fa` | Host-level 2FA recovery. |
@@ -1176,6 +1271,14 @@ All commands document exit codes, support `--no-interaction`, and write structur
   - abnormal responses: invalid JSON, empty body, wrong top-level type, missing `messages` or `events`, items without identity, created times outside the window, unknown statuses and event types, missing documented-required fields, oversized bodies, slow responses and timeouts;
   - retention: 400 for windows below a moving cut-off, detail 404 near expiry;
   - outages: 5xx bursts, transport failures, outages of 1 h, 24 h, 7 days and longer than retention, recovery mode entry and exit.
+- **TLS tests** use a local test server with synthetic certificates, never the real provider:
+  - an untrusted issuer, an expired certificate and a wrong host name are refused, with no weaker retry;
+  - a certificate replaced by another one from a trusted test CA is accepted without a configuration change;
+  - servers offering only TLS 1.2, only a classical group, and X25519MLKEM768 give the expected probe results;
+  - unknown, missing and changed verbose lines give `not_observable`;
+  - a synthetic key sent through the client never appears in logs, exceptions or command output.
+
+  The hybrid case needs OpenSSL 3.5 on both sides. The CI runner `ubuntu-24.04` has an older OpenSSL, so this case runs inside the Debian 13 based release image (Stage 7).
 
 ---
 
@@ -1197,6 +1300,13 @@ All commands document exit codes, support `--no-interaction`, and write structur
   - update check: disabled means no HTTP call.
 - **E2E smoke:** clean native installation on Debian 13 and clean Compose installation; first sync against the mock provider; upgrade from the previous release; backup and restore including erasure reapply; worker restart and lease recovery.
 - **Release gates:** all of the above green; PHPStan clean; no known vulnerable dependencies above the configured severity; signed images with SBOM and provenance; documentation updated; security review of the release candidate; Stage 0 findings recorded and reflected in the configuration defaults. No claim of production readiness before a live contract test with a real restricted key passes.
+- **Transport security gate** (before a release candidate, in a test environment approved by the maintainer):
+  1. An authenticated list request to the real SendGrid endpoint succeeds with a temporary restricted key (rules of A.2).
+  2. That connection was made with certificate and host name verification active, and the negative TLS tests of 17.4 pass in the same image or installation.
+  3. `sentbook:doctor` reports `ready` for the worker's runtime.
+  4. `sentbook:doctor --provider-tls` is run for each region in use and its result is recorded with the date. `hybrid` is required once the provider supports the group on that endpoint. Until then, `classical` passes, with the independent check of 15.6 as evidence that the server is the limiting side, and the point stays open. `not_observable` and `failed` do not pass.
+
+  Point 3 is never accepted as evidence for point 4.
 
 ---
 
@@ -1208,13 +1318,13 @@ Each stage ends with tests, a report (changed files, test results, remaining ris
 |---|---|---|
 | **0. Contract verification** — **completed with documented limitations** (2026-12-20) | Appendix A, run by the maintainer with `tools/sendgrid-api-probe.ps1` (Appendix B). Core tests T01–T11 on one global parent account. | Done: sanitized report reviewed (kept private, outside the repository); findings in ADR-0001; defaults for granularity, retention and rate limits set. Open: U1 minimal scope, U4 saturation, U6 lag, U9 subusers and EU, U11 at 1000 records (5.2). |
 | 1. Skeleton and CI — **in progress** | Symfony 7.4 project, repository files, CI baseline, ADRs (Stage 0 findings; stack and libraries to follow). No sync engine, no admin UI. | CI green on an empty application. |
-| 2. Domain and adapter | Provider contracts, DTOs, SendGrid adapter on mock HTTP transport, normalization, allowlists. | Unit tests for queries, parsing, errors. |
+| 2. Domain and adapter | Provider contracts, DTOs, SendGrid adapter on mock HTTP transport, normalization, allowlists. | Unit tests for queries, parsing, errors; TLS failure tests (17.4). |
 | 3. Sync engine and detail archive | Migrations, segments, scheduler, budgets, importer, status history, detail policy, completeness, alerts, lease. | Integration tests and the 30-day scheduler simulation pass. |
 | 4. Security foundation | Users, sessions, roles, TOTP with policy and enforcement, recovery codes, step-up re-authentication, key management and envelopes, audit log, jobs. | Functional security tests, including the route-enumeration bypass test. |
 | 5. User interface | All pages from section 13. | Functional and accessibility checks. |
 | 6. Retention, deletion, export, update check | Sections 12, 13 (export) and 14. | Re-import prevention and restore-reapply tests. |
-| 7. Packaging and distribution | Native configuration, Compose, Dockerfiles, release workflow, SBOM, signing, documentation. | E2E smoke tests on clean environments. |
-| 8. Hardening and release candidate | Load tests, security review, documentation review. | Release gates met; `v0.x.0-rc` tag prepared locally, pushed only with approval. |
+| 7. Packaging and distribution | Native configuration, Compose, Dockerfiles, release workflow, SBOM, signing, documentation. | E2E smoke tests on clean environments; hybrid handshake test in the release image. |
+| 8. Hardening and release candidate | Load tests, security review, documentation review. | Release gates met, including the transport security gate (18); `v0.x.0-rc` tag prepared locally, pushed only with approval. |
 
 ---
 
@@ -1239,6 +1349,12 @@ All open questions of v0.2 and v0.3 were decided by the maintainer on 2026-12-20
 | D-Q13 | Full verification of older history | Every 24 h (`rotation_period`), configurable. Retained after Stage 0; its performance and the shares of 6.7 are verified in the scheduler simulation (17.4). |
 
 Remaining items to confirm: the scheduler simulation for D-Q11 and D-Q13, and the points of 5.2 marked **[unverified]**.
+
+Waiting for the maintainer (not decided):
+- `ext-curl` as a required PHP extension and `CurlHttpClient` as the transport (3.4), to be decided in ADR-0002;
+- acceptance of ADR-0003.
+
+To be verified later: hybrid key exchange on the SendGrid endpoints (5.8), after the provider confirms it or a measurement shows it.
 
 ---
 ## Appendix A — Stage 0: SendGrid Email Logs contract verification plan
