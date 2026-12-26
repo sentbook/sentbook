@@ -7,7 +7,6 @@ Tracks progress against the stages in section 19 of `Sentbook-Technical-Specific
 - Stages 0 and 1 are completed. Stage 2 is approved and started, and is paused by the maintainer.
 - `main` contains the Symfony skeleton, the approved libraries and the provider contracts in `src/Provider/`. There is no provider-specific code, no network access and no database schema yet.
 - **Next task:** Stage 2, tasks 9, 10 and 12 (outbound HTTP client), because the SendGrid adapter (task 3) depends on them.
-- The unmerged branch `feat/outbound-http-client` (pull request #9) contains a draft of these three tasks. It is not part of `main` and its CI is red, so these tasks count as open.
 
 ## Status overview
 
