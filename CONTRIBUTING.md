@@ -68,6 +68,7 @@ Deprecations fail the test suite. The code must stay free of deprecations so tha
 
 - Every change comes with tests: unit tests for logic, integration tests against PostgreSQL 17 for persistence, functional tests for HTTP behavior.
 - Tests never call real provider APIs. Use the mock HTTP transport.
+- TLS and timeout tests of the HTTP client run against a local server with synthetic certificates. They need Linux and the `curl` and `openssl` extensions, and are skipped elsewhere.
 
 ## Commits and pull requests
 
