@@ -15,7 +15,7 @@ concurrency:
 env:
   PHP_VERSION: "8.4"
   # Required by composer.json and composer.lock (checked with composer check-platform-reqs below).
-  PHP_EXTENSIONS: ctype, dom, filter, hash, iconv, intl, json, libxml, mbstring, pdo_pgsql, phar, simplexml, sodium, tokenizer, xml, xmlwriter
+  PHP_EXTENSIONS: ctype, curl, dom, filter, hash, iconv, intl, json, libxml, mbstring, pdo_pgsql, phar, simplexml, sodium, tokenizer, xml, xmlwriter
   COMPOSER_NO_INTERACTION: "1"
 
 jobs:

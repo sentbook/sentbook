@@ -36,7 +36,7 @@ PHP 8.4, Symfony 7.4 LTS, PostgreSQL 17, Twig, Tabler, Chart.js, Symfony AssetMa
 
 ## Development quick start
 
-Requirements: PHP 8.4 with the `ctype`, `iconv`, `intl`, `mbstring`, `pdo_pgsql` and `sodium` extensions, Composer 2, and Docker (for the development database).
+Requirements: PHP 8.4 with the `ctype`, `curl`, `iconv`, `intl`, `mbstring`, `pdo_pgsql` and `sodium` extensions, Composer 2, and Docker (for the development database).
 
 ```bash
 git clone https://github.com/sentbook/sentbook.git

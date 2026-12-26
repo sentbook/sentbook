@@ -5,6 +5,10 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # Outbound HTTP clients are created only by Sentbook's own factory (spec 3.4, ADR-0002).
+    # Keeping the default service off prevents accidental use of a client without its rules.
+    http_client: false
+
     #esi: true
     #fragments: true
 
